@@ -219,8 +219,8 @@ public class SmsParser {
         if (!hasBankingIndicators(lb)) return false;
         if (lb.contains("failed") || lb.contains("declined")) return false;
 
-        int creditIdx = indexOfAny(lb, "credited", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
-        int debitIdx = indexOfAny(lb, "debited", "debit", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
+        int creditIdx = indexOfAny(lb, "credited", "cr.", "cr ", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
+        int debitIdx = indexOfAny(lb, "debited", "debit", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
 
         if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("paid you") && !lb.contains("has paid") && !lb.contains("paid by")) {
             int idx = lb.indexOf("paid");
@@ -243,8 +243,8 @@ public class SmsParser {
         if (!hasBankingIndicators(lb)) return false;
         if (lb.contains("failed") || lb.contains("declined")) return false;
 
-        int creditIdx = indexOfAny(lb, "credited", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
-        int debitIdx = indexOfAny(lb, "debited", "debit", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
+        int creditIdx = indexOfAny(lb, "credited", "cr.", "cr ", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
+        int debitIdx = indexOfAny(lb, "debited", "debit", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
 
         if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("paid you") && !lb.contains("has paid") && !lb.contains("paid by")) {
             int idx = lb.indexOf("paid");
