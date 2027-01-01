@@ -68,6 +68,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.UPIPaymentAlert" >
         <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".AddTransactionActivity" android:exported="false" />
+        <activity android:name=".AllTransactionsActivity" android:exported="false" />
+        <activity android:name=".TransactionDetailActivity" android:exported="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
