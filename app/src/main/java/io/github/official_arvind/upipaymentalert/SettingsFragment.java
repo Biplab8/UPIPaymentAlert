@@ -187,26 +187,33 @@ public class SettingsFragment extends Fragment {
                     .show();
         });
 
-        // 11. SMS Forwarder: Add Number
-        v.findViewById(R.id.row_add_number).setOnClickListener(view -> {
-            EditText input = new EditText(requireContext());
-            input.setInputType(InputType.TYPE_CLASS_PHONE);
-            input.setHint("10-digit mobile number");
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Add Forwarding Number")
-                    .setView(input)
-                    .setPositiveButton("Add", (d, w) -> {
-                        String num = input.getText().toString().trim();
-                        if (!num.isEmpty()) {
-                            Set<String> nums = new HashSet<>(prefs.getStringSet("forward_numbers", new HashSet<>()));
-                            nums.add(num);
+        // 11a. SMS Forwarder: View & Remove Numbers
+        v.findViewById(R.id.row_forward_number).setOnClickListener(view -> {
+            Set<String> nums = new HashSet<>(prefs.getStringSet("forward_numbers", new HashSet<>()));
+        if (nums.isEmpty()) {
+            Toast.makeText(getContext(), "No forwarding numbers added yet", Toast.LENGTH_SHORT).show();
+        return;
+        }
+            
+        String[] numArray = nums.toArray(new String[0]);
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Forwarding Numbers (Tap to remove)")
+            .setItems(numArray, (d, which) -> {
+                String selected = numArray[which];
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Remove Number?")
+                        .setMessage("Remove " + selected + " from SMS forwarding?")
+                        .setPositiveButton("Remove", (d2, w2) -> {
+                            nums.remove(selected);
                             prefs.edit().putStringSet("forward_numbers", nums).apply();
                             updateForwarderUI();
-                            Toast.makeText(getContext(), "Added " + num, Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
+                            Toast.makeText(getContext(), "Removed " + selected, Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            })
+            .setPositiveButton("Close", null)
+            .show();
         });
 
         // 12. SMS Forwarder: Forward Type
@@ -288,7 +295,8 @@ private void showPermissionsDialog() {
             (hasNotificationAccess() ? "✓ " : "✗ ") + "Notification Access (Read UPI alerts)",
             (hasPostNotifications() ? "✓ " : "✗ ") + "Post Notifications (Keep service alive)",
             (hasSmsPermission() ? "✓ " : "✗ ") + "SMS Access (Read & forward bank SMS)",
-            (hasBatteryExemption() ? "✓ " : "✗ ") + "Ignore Battery Optimization (Background)"
+            (hasBatteryExemption() ? "✓ " : "✗ ") + "Ignore Battery Optimization (Background)",
+            "⚙ Background Autostart (Mi / HyperOS)"
     };
 
     new AlertDialog.Builder(requireContext())
@@ -310,10 +318,28 @@ private void showPermissionsDialog() {
                     Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                     intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
                     startActivity(intent);
+                } else if (which == 4) {
+                    openMiAutostart();
                 }
             })
             .setPositiveButton("Close", null)
             .show();
+}
+
+private void openMiAutostart() {
+    try {
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"
+        ));
+        startActivity(intent);
+    } catch (Exception e) {
+        // Fallback to App Info page if direct shortcut is blocked
+        Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        fallback.setData(Uri.parse("package:" + requireContext().getPackageName()));
+        startActivity(fallback);
+    }
 }
 
 @Override
