@@ -227,6 +227,28 @@ v.findViewById(R.id.row_volume).setOnClickListener(view -> {
             .setPositiveButton("Close", null)
             .show();
         });
+        
+        // 11b. SMS Forwarder: Add Another Number
+        v.findViewById(R.id.row_add_number).setOnClickListener(view -> {
+            EditText input = new EditText(requireContext());
+            input.setInputType(InputType.TYPE_CLASS_PHONE);
+            input.setHint("10-digit mobile number");
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Add Forwarding Number")
+                    .setView(input)
+                    .setPositiveButton("Add", (d, w) -> {
+                        String num = input.getText().toString().trim();
+                        if (!num.isEmpty()) {
+                            Set<String> nums = new HashSet<>(prefs.getStringSet("forward_numbers", new HashSet<>()));
+                            nums.add(num);
+                            prefs.edit().putStringSet("forward_numbers", new HashSet<>(nums)).apply();
+                            updateForwarderUI();
+                            Toast.makeText(getContext(), "Added " + num, Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
 
         // 12. SMS Forwarder: Forward Type
         v.findViewById(R.id.row_forward_type).setOnClickListener(view -> {
