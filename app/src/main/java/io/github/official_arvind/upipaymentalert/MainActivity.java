@@ -102,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
         TtsEngineHelper.prewarmAndPrepareVoiceData(this);
 
         initMainUI();
+        AppUpdater.checkForUpdate(this);
     }
 
     private void initMainUI() {
