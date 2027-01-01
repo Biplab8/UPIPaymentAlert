@@ -50,12 +50,7 @@ public class SmsParser {
 
     public String getSenderName(String body) {
         if (body == null) return "";
-        Pattern p0 = Pattern.compile("(?i)^([A-Za-z][a-zA-Z.\\s]{1,28}?)\\s+(?:paid|sent)\\s+(?:to\\s+)?you\\b");
-        Matcher m0 = p0.matcher(body.trim());
-        if (m0.find()) {
-            String n = cleanName(m0.group(1));
-            if (isValidName(n)) return n;
-        }
+        
         Pattern p1 = Pattern.compile("(?i)(?:paid|sent|transferred)\\s+by\\s+([A-Z][a-zA-Z\\s]{1,28}?)(?=\\s+(?:via|on|at|using|to|ref|upi|\\d)|(?:\\[.]|,|$))");
         Matcher m1 = p1.matcher(body);
         if (m1.find()) { String n = cleanName(m1.group(1)); if (isValidName(n)) return n; }
