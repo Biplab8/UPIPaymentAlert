@@ -7,7 +7,18 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    
+
+    <color name="bg_base">#0C0A1D</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#9E9AB8</color>
+    <color name="credit_green">#2EE59D</color>
+    <color name="debit_red">#FF6B6B</color>
+    <color name="accent_purple">#6C5CE7</color>
+    <color name="fab_start">#FF8C42</color>
+    <color name="fab_end">#E028A8</color>
+    <color name="glass_fill">#18FFFFFF</color>
+    <color name="glass_stroke">#28FFFFFF</color>
+
     <!-- Jigar Tools Branding -->
     <color name="jigar_bg">#080B14</color>
     <color name="jigar_card_bg">#121622</color>
