@@ -71,15 +71,22 @@ public class AddTransactionActivity extends AppCompatActivity {
             String party = etParty.getText().toString().trim();
             if (party.isEmpty()) party = selectedType.equals("CREDIT") ? "Received" : "UPI";
 
-            // Save to your Room DB on a background thread:
-            // Transaction tx = new Transaction();
-            // tx.amount = amount; tx.type = selectedType; tx.senderOrPayee = party;
-            // tx.sourceApp = "Manual"; tx.accountName = "Main Account";
-            // tx.status = "CONFIRMED"; tx.timestamp = selectedTimestamp;
-            // AppDatabase.getInstance(this).transactionDao().insert(tx);
-
-            Toast.makeText(this, "Transaction added", Toast.LENGTH_SHORT).show();
-            finish();
+            Transaction tx = new Transaction();
+            Transaction tx = new Transaction();
+            tx.amount = amount;
+            tx.type = selectedType;
+            tx.senderOrPayee = party;
+            tx.sourceApp = "Manual";
+            tx.accountName = "Main Account";
+            tx.status = "CONFIRMED";
+            tx.timestamp = selectedTimestamp;
+            AppDatabase.dbExecutor.execute(() -> {
+                AppDatabase.getInstance(this).transactionDao().insert(tx);
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Transaction added", Toast.LENGTH_SHORT).show();
+                finish();
+            });
         });
+    });
     }
 }
