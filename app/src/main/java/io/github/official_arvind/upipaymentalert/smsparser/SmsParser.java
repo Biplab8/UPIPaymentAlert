@@ -180,7 +180,7 @@ public class SmsParser {
         else if (lang.contains("malayalam")) langCode = "ml";
         else if (lang.contains("gujarati")) langCode = "gu";
         else if (lang.contains("punjabi")) langCode = "pa";
-        else if (lang.contains("bengali")) langCode = "bn";
+        else if (lang.contains("bengali") || lang.contains("bangla")) langCode = "bn";
         else if (lang.contains("marathi")) langCode = "mr";
         else if (lang.contains("odia")) langCode = "or";
         else if (lang.contains("assamese")) langCode = "as";
