@@ -1,5 +1,11 @@
 package io.github.official_arvind.upipaymentalert;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import androidx.core.content.ContextCompat;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -84,11 +90,8 @@ public class SettingsFragment extends Fragment {
                     .show();
         });
 
-        // 2. Permissions -> Open Notification Listener Access
-        v.findViewById(R.id.row_permissions).setOnClickListener(view -> {
-            Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-            startActivity(intent);
-        });
+        // 2. Permissions -> Show all 4 permissions & tap any to grant
+        v.findViewById(R.id.row_permissions).setOnClickListener(view -> showPermissionsDialog());
 
         // 3. Pre-Announcement Sound
         v.findViewById(R.id.row_pre_sound).setOnClickListener(view -> {
@@ -123,8 +126,8 @@ public class SettingsFragment extends Fragment {
             seekBar.setPadding(48, 32, 48, 16);
 
             new AlertDialog.Builder(requireContext())
-                    .setTitle("Announcement Volume (%)")
                     .setView(seekBar)
+                    .setTitle("Announcement Volume (seekBar.getProgress()%)")
                     .setPositiveButton("Save", (d, w) -> {
                         int vol = seekBar.getProgress();
                         prefs.edit().putInt("volume", vol).apply();
@@ -244,17 +247,80 @@ public class SettingsFragment extends Fragment {
         updateForwarderUI();
     }
 
-    private void updatePermissionUI() {
-        Set<String> enabled = NotificationManagerCompat.getEnabledListenerPackages(requireContext());
-        boolean hasNotifAccess = enabled.contains(requireContext().getPackageName());
-        if (hasNotifAccess) {
-            tvPermStatus.setText("Notification access granted");
-            tvPermStatus.setTextColor(requireContext().getColor(R.color.credit_green));
-        } else {
-            tvPermStatus.setText("Tap to enable Notification Access");
-            tvPermStatus.setTextColor(requireContext().getColor(R.color.debit_red));
-        }
-    }
+    private boolean hasNotificationAccess() {
+    Set<String> enabled = NotificationManagerCompat.getEnabledListenerPackages(requireContext());
+    return enabled.contains(requireContext().getPackageName());
+}
+
+private boolean hasPostNotifications() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
+    return ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED;
+}
+
+private boolean hasSmsPermission() {
+    return ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECEIVE_SMS)
+            == PackageManager.PERMISSION_GRANTED
+            && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.SEND_SMS)
+            == PackageManager.PERMISSION_GRANTED;
+}
+
+private boolean hasBatteryExemption() {
+    PowerManager pm = (PowerManager) requireContext().getSystemService(Context.POWER_SERVICE);
+    return pm != null && pm.isIgnoringBatteryOptimizations(requireContext().getPackageName());
+}
+
+private void updatePermissionUI() {
+    int granted = 0;
+    if (hasNotificationAccess()) granted++;
+    if (hasPostNotifications()) granted++;
+    if (hasSmsPermission()) granted++;
+    if (hasBatteryExemption()) granted++;
+
+    tvPermStatus.setText(granted + " of 4 granted");
+    tvPermStatus.setTextColor(requireContext().getColor(
+            granted == 4 ? R.color.credit_green : R.color.debit_red
+    ));
+}
+
+private void showPermissionsDialog() {
+    String[] items = {
+            (hasNotificationAccess() ? "✓ " : "✗ ") + "Notification Access (Read UPI alerts)",
+            (hasPostNotifications() ? "✓ " : "✗ ") + "Post Notifications (Keep service alive)",
+            (hasSmsPermission() ? "✓ " : "✗ ") + "SMS Access (Read & forward bank SMS)",
+            (hasBatteryExemption() ? "✓ " : "✗ ") + "Ignore Battery Optimization (Background)"
+    };
+
+    new AlertDialog.Builder(requireContext())
+            .setTitle("Permissions (Tap any to grant)")
+            .setItems(items, (d, which) -> {
+                if (which == 0) {
+                    startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                } else if (which == 1) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                    }
+                } else if (which == 2) {
+                    requestPermissions(new String[]{
+                            Manifest.permission.RECEIVE_SMS,
+                            Manifest.permission.READ_SMS,
+                            Manifest.permission.SEND_SMS
+                    }, 102);
+                } else if (which == 3) {
+                    Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+                    startActivity(intent);
+                }
+            })
+            .setPositiveButton("Close", null)
+            .show();
+}
+
+@Override
+public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    updatePermissionUI();
+}
 
     private void updateForwarderUI() {
         Set<String> nums = prefs.getStringSet("forward_numbers", new HashSet<>());
