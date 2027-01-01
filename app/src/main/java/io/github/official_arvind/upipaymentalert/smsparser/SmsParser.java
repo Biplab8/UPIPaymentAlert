@@ -21,13 +21,6 @@ public class SmsParser {
         // Indian comma-aware regex: matches 1,00,000 AND 1,000 AND plain 4444
         final String indianAmountGroup = "(?:\\d{1,3}(?:,\\d{2,3})+|\\d+)(?:\\.\\d{1,2})?";
 
-        // m0: leading decimal like .50 preceded by currency symbol
-        Matcher m0 = Pattern.compile("(?i)(?:[\\u20b9]|rs\\.?|inr|mrp)[\\s]*(\\.\\d{1,2})(?!\\d)").matcher(body);
-        if (m0.find()) {
-            String val = "0" + m0.group(1);
-            try { if (Double.parseDouble(val) > 0) return val; } catch (NumberFormatException ignored) {}
-        }
-
         // m1: currency symbol then amount (₹1,00,000 or Rs 500.00)
         Matcher m1 = Pattern.compile("(?i)(?:[\\u20b9]|rs\\.?|inr|mrp)[\\s]*(" + indianAmountGroup + ")").matcher(body);
         if (m1.find()) return normalizeAmount(m1.group(1));
@@ -51,6 +44,12 @@ public class SmsParser {
     public String getSenderName(String body) {
         if (body == null) return "";
         
+        Pattern p0 = Pattern.compile("(?i)^([A-Za-z][a-zA-Z.\\s]{1,28}?)\\s+(?:paid|sent)\\s+(?:to\\s+)?you\\b");
+        Matcher m0 = p0.matcher(body.trim());
+        if (m0.find()) {
+            String n = cleanName(m0.group(1));
+            if (isValidName(n)) return n;
+        }
         Pattern p1 = Pattern.compile("(?i)(?:paid|sent|transferred)\\s+by\\s+([A-Z][a-zA-Z\\s]{1,28}?)(?=\\s+(?:via|on|at|using|to|ref|upi|\\d)|(?:\\[.]|,|$))");
         Matcher m1 = p1.matcher(body);
         if (m1.find()) { String n = cleanName(m1.group(1)); if (isValidName(n)) return n; }
