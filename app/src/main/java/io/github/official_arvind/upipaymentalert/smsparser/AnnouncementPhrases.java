@@ -47,7 +47,7 @@ public class AnnouncementPhrases {
             if (lower.contains("malayalam")) return MALAYALAM;
             if (lower.contains("gujarati")) return GUJARATI;
             if (lower.contains("punjabi")) return PUNJABI;
-            if (lower.contains("bengali")) return BENGALI;
+            if (lower.contains("bengali") || lower.contains("bangla")) return BENGALI;
             if (lower.contains("marathi")) return MARATHI;
             if (lower.contains("odia")) return ODIA;
             if (lower.contains("assamese")) return ASSAMESE;
