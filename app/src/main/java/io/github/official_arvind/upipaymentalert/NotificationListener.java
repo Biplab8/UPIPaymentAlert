@@ -26,6 +26,7 @@ public class NotificationListener extends NotificationListenerService {
 
     private final SmsParser smsParser = new SmsParser();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static final Object DEDUP_LOCK = new Object();
 
     private static final String[] RECOGNIZED_UPI_PACKAGES = new String[]{
             "com.phonepe.app", "com.phonepe.app.business",
@@ -60,7 +61,7 @@ public class NotificationListener extends NotificationListenerService {
         return false;
     }
 
-    // Fallback extractor for Slice / UPI formats like "...from DIBYENDU ROY in your..."
+    // Fallback extractor for Slice / UPI formats like "...from Sender Name in your..."
     private String extractSenderFallback(String messageBody) {
         try {
             Pattern p = Pattern.compile("(?i)from\\s+([A-Za-z0-9 .@_-]+?)(?:\\s+in\\s+your|\\s+on\\s+|\\s+via\\s+|\\s+to\\s+your|\\.|$)");
@@ -70,6 +71,37 @@ public class NotificationListener extends NotificationListenerService {
             }
         } catch (Exception ignored) {}
         return "";
+    }
+
+    // Prevents double-counting when both GPay and Slice/Bank notify for the same payment
+    private boolean isDuplicateTransaction(SharedPreferences prefs, String amountStr, String type) {
+        synchronized (DEDUP_LOCK) {
+            double currentAmount;
+            try {
+                currentAmount = Double.parseDouble(amountStr);
+            } catch (Exception e) {
+                return false;
+            }
+            if (currentAmount <= 0) return false;
+
+            long now = System.currentTimeMillis();
+            long lastTime = prefs.getLong("last_dedup_time", 0L);
+            String lastType = prefs.getString("last_dedup_type", "");
+            float lastAmount = prefs.getFloat("last_dedup_amount", -1f);
+
+            if (type.equals(lastType)
+                    && Math.abs(lastAmount - (float) currentAmount) < 0.01f
+                    && (now - lastTime) < 15000L) {
+                return true;
+            }
+
+            prefs.edit()
+                    .putLong("last_dedup_time", now)
+                    .putString("last_dedup_type", type)
+                    .putFloat("last_dedup_amount", (float) currentAmount)
+                    .commit();
+            return false;
+        }
     }
 
     @Override
@@ -94,7 +126,19 @@ public class NotificationListener extends NotificationListenerService {
         String messageBody = (title + " " + text).trim();
         if (messageBody.isEmpty()) return;
 
+        boolean isCredit = smsParser.isCreditTransaction(messageBody);
+        boolean isDebit = smsParser.isDebitTransaction(messageBody);
+        if (!isCredit && !isDebit) {
+            return;
+        }
+
         SharedPreferences prefs = getApplicationContext().getSharedPreferences("UPI_PREFS", Context.MODE_PRIVATE);
+        String amountStr = smsParser.extractAmount(messageBody);
+
+        // Skip duplicate notification arriving within 15 seconds for the same amount
+        if (isDuplicateTransaction(prefs, amountStr, isCredit ? "credit" : "debit")) {
+            return;
+        }
 
         // Forwarding Logic (Fixed for Unicode & long messages)
         String forwardNumber = prefs.getString("forwarder_number", "").trim();
@@ -103,11 +147,11 @@ public class NotificationListener extends NotificationListenerService {
             if ("all".equals(appFilter) || packageName.equals(appFilter)) {
                 String typeFilter = prefs.getString("forwarder_type_filter", "Credited");
                 boolean shouldForward = false;
-                if ("Credited".equals(typeFilter) && smsParser.isCreditTransaction(messageBody)) {
+                if ("Credited".equals(typeFilter) && isCredit) {
                     shouldForward = true;
-                } else if ("Debited".equals(typeFilter) && smsParser.isDebitTransaction(messageBody)) {
+                } else if ("Debited".equals(typeFilter) && isDebit) {
                     shouldForward = true;
-                } else if ("Both".equals(typeFilter) && (smsParser.isCreditTransaction(messageBody) || smsParser.isDebitTransaction(messageBody))) {
+                } else if ("Both".equals(typeFilter)) {
                     shouldForward = true;
                 }
 
@@ -133,29 +177,24 @@ public class NotificationListener extends NotificationListenerService {
             }
         }
 
-        boolean isCredit = smsParser.isCreditTransaction(messageBody);
-        boolean isDebit = smsParser.isDebitTransaction(messageBody);
+        // Save transaction to database
+        PaymentTransaction transaction = new PaymentTransaction(
+                UUID.randomUUID().toString() + "_" + System.currentTimeMillis(),
+                amountStr,
+                isCredit ? "credit" : "debit",
+                packageName,
+                messageBody,
+                System.currentTimeMillis()
+        );
 
-        if (isCredit || isDebit) {
-            String amountStr = smsParser.extractAmount(messageBody);
-            PaymentTransaction transaction = new PaymentTransaction(
-                    UUID.randomUUID().toString() + "_" + System.currentTimeMillis(),
-                    amountStr,
-                    isCredit ? "credit" : "debit",
-                    packageName,
-                    messageBody,
-                    System.currentTimeMillis()
-            );
-
-            executor.execute(() -> {
-                try {
-                    AppDatabase.getInstance(getApplicationContext()).transactionDao().insert(transaction);
-                    Intent intent = new Intent("io.github.official_arvind.upipaymentalert.PAYMENT_RECEIVED");
-                    intent.setPackage(getApplicationContext().getPackageName());
-                    getApplicationContext().sendBroadcast(intent);
-                } catch (Exception ignored) {}
-            });
-        }
+        executor.execute(() -> {
+            try {
+                AppDatabase.getInstance(getApplicationContext()).transactionDao().insert(transaction);
+                Intent intent = new Intent("io.github.official_arvind.upipaymentalert.PAYMENT_RECEIVED");
+                intent.setPackage(getApplicationContext().getPackageName());
+                getApplicationContext().sendBroadcast(intent);
+            } catch (Exception ignored) {}
+        });
 
         // Check if it is a credit transaction for TTS announcement
         if (!isCredit) {
