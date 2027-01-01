@@ -10,6 +10,11 @@ import java.util.regex.Pattern;
 
 public class SmsParser {
 
+    private String normalizeAmount(String amount) {
+        if (amount == null) return "0";
+        return amount.replace(",", "").replaceAll("\\.0+$", "");
+    }
+
     public String extractAmount(String body) {
         if (body == null) return "0.00";
 
@@ -25,11 +30,11 @@ public class SmsParser {
 
         // m1: currency symbol then amount (₹1,00,000 or Rs 500.00)
         Matcher m1 = Pattern.compile("(?i)(?:[\\u20b9]|rs\\.?|inr|mrp)[\\s]*(" + indianAmountGroup + ")").matcher(body);
-        if (m1.find()) return m1.group(1).replace(",", "");
+        if (m1.find()) return normalizeAmount(m1.group(1));
 
         // m2: amount then currency symbol (1,00,000 Rs)
         Matcher m2 = Pattern.compile("(?i)(" + indianAmountGroup + ")\\s*(?:rs\\.?|inr|[\\u20b9])").matcher(body);
-        if (m2.find()) return m2.group(1).replace(",", "");
+        if (m2.find()) return normalizeAmount(m2.group(1));
 
         // m3: bare numeric fallback (no currency marker)
         Matcher m3 = Pattern.compile("(?<![\\d@,])(\\d{1,7}(?:\\.\\d{1,2})?)(?![\\d])").matcher(body);
@@ -37,7 +42,7 @@ public class SmsParser {
             String candidate = m3.group(1);
             try {
                 double val = Double.parseDouble(candidate);
-                if (val >= 1 && val <= 9999999) return candidate;
+                if (val >= 1 && val <= 9999999) return normalizeAmount(candidate);
             } catch (NumberFormatException ignored) {}
         }
         return "0.00";
