@@ -217,11 +217,11 @@ public class SmsParser {
         int creditIdx = indexOfAny(lb, "credited", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
         int debitIdx = indexOfAny(lb, "debited", "debit", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
 
-        if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("has paid") && !lb.contains("paid by")) {
+        if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("paid you") && !lb.contains("has paid") && !lb.contains("paid by")) {
             int idx = lb.indexOf("paid");
-            if (idx != -1 && idx < debitIdx) debitIdx = idx;
+        if (idx != -1 && idx < debitIdx) debitIdx = idx;
         }
-        if (lb.contains("sent") && !lb.contains("sent to you") && !lb.contains("has sent") && !lb.contains("sent by")) {
+        if (lb.contains("sent") && !lb.contains("sent to you") && !lb.contains("sent you") && !lb.contains("has sent") && !lb.contains("sent by")) {
             int idx = lb.indexOf("sent");
             if (idx != -1 && idx < debitIdx) debitIdx = idx;
         }
