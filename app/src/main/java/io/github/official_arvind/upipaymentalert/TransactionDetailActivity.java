@@ -20,7 +20,6 @@ public class TransactionDetailActivity extends AppCompatActivity {
         TextView tvViewAlert = findViewById(R.id.tv_view_alert);
         View rowOriginal = findViewById(R.id.row_original_msg);
 
-        // Pass rawMessage via Intent extra
         String rawMsg = getIntent().getStringExtra("rawMessage");
         tvRawBox.setText(rawMsg != null && !rawMsg.isEmpty() ? rawMsg : "No original notification recorded.");
 
@@ -34,22 +33,26 @@ public class TransactionDetailActivity extends AppCompatActivity {
             }
         });
 
-        findViewById(R.id.btn_remove_payment).setOnClickListener(v ->
+        findViewById(R.id.btn_remove_payment).setOnClickListener(v -> {
             new AlertDialog.Builder(this)
-                .setTitle("Remove payment?")
-                .setMessage("This transaction will be deleted from your history.")
-                int txId = getIntent().getIntExtra("id", -1);
-            if (txId != -1) {
-            AppDatabase.dbExecutor.execute(() -> {
-                AppDatabase.getInstance(this).transactionDao().deleteById(txId);
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Payment removed", Toast.LENGTH_SHORT).show();
-                    finish();
-                   });
-                  });
-                 }
-                .setNegativeButton("Cancel", null)
-                .show()
-        );
+                    .setTitle("Remove payment?")
+                    .setMessage("This transaction will be deleted from your history.")
+                    .setPositiveButton("Remove", (d, w) -> {
+                        int txId = getIntent().getIntExtra("id", -1);
+                        if (txId != -1) {
+                            AppDatabase.dbExecutor.execute(() -> {
+                                AppDatabase.getInstance(this).transactionDao().deleteById(txId);
+                                runOnUiThread(() -> {
+                                    Toast.makeText(this, "Payment removed", Toast.LENGTH_SHORT).show();
+                                    finish();
+                                });
+                            });
+                        } else {
+                            finish();
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
     }
 }
