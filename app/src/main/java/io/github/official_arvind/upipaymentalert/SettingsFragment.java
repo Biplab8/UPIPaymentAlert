@@ -119,25 +119,36 @@ public class SettingsFragment extends Fragment {
                     .show();
         });
 
-        // 5. Volume Slider
-        v.findViewById(R.id.row_volume).setOnClickListener(view -> {
-            SeekBar seekBar = new SeekBar(requireContext());
-            seekBar.setMax(100);
-            seekBar.setProgress(prefs.getInt("volume", 100));
-            seekBar.setPadding(48, 32, 48, 16);
+        // 5. Volume Slider (Live percentage in title)
+v.findViewById(R.id.row_volume).setOnClickListener(view -> {
+    int currentVol = prefs.getInt("volume", 100);
+    SeekBar seekBar = new SeekBar(requireContext());
+    seekBar.setMax(100);
+    seekBar.setProgress(currentVol);
+    seekBar.setPadding(48, 32, 48, 16);
 
-            new AlertDialog.Builder(requireContext())
-                    .setView(seekBar)
-                    .setTitle("Announcement Volume (seekBar.getProgress()%)")
-                    .setPositiveButton("Save", (d, w) -> {
-                        int vol = seekBar.getProgress();
-                        prefs.edit().putInt("volume", vol).apply();
-                        tvVolumeVal.setText(vol + "%  ›");
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        });
+    AlertDialog dialog = new AlertDialog.Builder(requireContext())
+            .setTitle("Announcement Volume (" + currentVol + "%)")
+            .setView(seekBar)
+            .setPositiveButton("Save", (d, w) -> {
+                int vol = seekBar.getProgress();
+                prefs.edit().putInt("volume", vol).apply();
+                tvVolumeVal.setText(vol + "%  ›");
+            })
+            .setNegativeButton("Cancel", null)
+            .create();
 
+    seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        @Override
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            dialog.setTitle("Announcement Volume (" + progress + "%)");
+        }
+        @Override public void onStartTrackingTouch(SeekBar bar) {}
+        @Override public void onStopTrackingTouch(SeekBar bar) {}
+    });
+
+    dialog.show();
+});
         // 6. Speech Speed
         v.findViewById(R.id.row_speed).setOnClickListener(view -> {
             String[] labels = {"0.7x", "0.8x", "0.9x", "1.0x", "1.2x"};
