@@ -38,11 +38,16 @@ public class TransactionDetailActivity extends AppCompatActivity {
             new AlertDialog.Builder(this)
                 .setTitle("Remove payment?")
                 .setMessage("This transaction will be deleted from your history.")
-                .setPositiveButton("Remove", (d, w) -> {
-                    // Delete by ID from Room DB, then finish()
+                int txId = getIntent().getIntExtra("id", -1);
+            if (txId != -1) {
+            AppDatabase.dbExecutor.execute(() -> {
+                AppDatabase.getInstance(this).transactionDao().deleteById(txId);
+                runOnUiThread(() -> {
                     Toast.makeText(this, "Payment removed", Toast.LENGTH_SHORT).show();
                     finish();
-                })
+                   });
+                  });
+                 }
                 .setNegativeButton("Cancel", null)
                 .show()
         );
