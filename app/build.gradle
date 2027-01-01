@@ -9,7 +9,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'com.upi.notif'
+    namespace 'io.github.official_arvind.upipaymentalert'
     compileSdkVersion 34
 
     defaultConfig {
