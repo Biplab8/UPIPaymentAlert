@@ -12,7 +12,7 @@ import java.util.Locale;
 
 public class AddTransactionActivity extends AppCompatActivity {
 
-    private String selectedType = "DEBIT"; // "DEBIT" (Spent) or "CREDIT" (Received)
+    private String selectedType = "DEBIT";
     private long selectedTimestamp = System.currentTimeMillis();
 
     @Override
@@ -72,7 +72,6 @@ public class AddTransactionActivity extends AppCompatActivity {
             if (party.isEmpty()) party = selectedType.equals("CREDIT") ? "Received" : "UPI";
 
             Transaction tx = new Transaction();
-            Transaction tx = new Transaction();
             tx.amount = amount;
             tx.type = selectedType;
             tx.senderOrPayee = party;
@@ -80,13 +79,14 @@ public class AddTransactionActivity extends AppCompatActivity {
             tx.accountName = "Main Account";
             tx.status = "CONFIRMED";
             tx.timestamp = selectedTimestamp;
+
             AppDatabase.dbExecutor.execute(() -> {
                 AppDatabase.getInstance(this).transactionDao().insert(tx);
-            runOnUiThread(() -> {
-                Toast.makeText(this, "Transaction added", Toast.LENGTH_SHORT).show();
-                finish();
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "Transaction added", Toast.LENGTH_SHORT).show();
+                    finish();
+                });
             });
         });
-    });
     }
 }
