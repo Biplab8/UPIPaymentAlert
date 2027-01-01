@@ -27,6 +27,7 @@ public class AppUpdater {
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+                conn.setRequestProperty("User-Agent", "UPIPaymentAlert");
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
 
