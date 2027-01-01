@@ -48,7 +48,7 @@ public class SmsParser {
         Pattern p1 = Pattern.compile("(?i)(?:paid|sent|transferred)\\s+by\\s+([A-Z][a-zA-Z\\s]{1,28}?)(?=\\s+(?:via|on|at|using|to|ref|upi|\\d)|(?:\\[.]|,|$))");
         Matcher m1 = p1.matcher(body);
         if (m1.find()) { String n = cleanName(m1.group(1)); if (isValidName(n)) return n; }
-        Pattern p2 = Pattern.compile("(?i)from\\s+([A-Z][a-zA-Z\\s]{1,28}?)(?=\\s+(?:via|on|at|using|upi|ref|has|\\d)|(?:\\.|,|\\())");
+        Pattern p2 = Pattern.compile("(?i)from\\s+([A-Z][a-zA-Z\\s]{1,28}?)(?=\\s+(?:in|to|via|on|at|using|upi|ref|has|\\d)|(?:\\.|,|\\(|$))");
         Matcher m2 = p2.matcher(body);
         if (m2.find()) { String n = cleanName(m2.group(1)); if (isValidName(n)) return n; }
         Pattern p3 = Pattern.compile("(?i)([A-Z][a-zA-Z\\s]{1,28}?)\\s+has\\s+(?:paid|sent|transferred|credited)");
