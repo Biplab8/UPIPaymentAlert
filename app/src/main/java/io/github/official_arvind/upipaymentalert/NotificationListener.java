@@ -14,10 +14,13 @@ import io.github.official_arvind.upipaymentalert.db.AppDatabase;
 import io.github.official_arvind.upipaymentalert.model.PaymentTransaction;
 import io.github.official_arvind.upipaymentalert.smsparser.SmsParser;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class NotificationListener extends NotificationListenerService {
 
@@ -57,6 +60,18 @@ public class NotificationListener extends NotificationListenerService {
         return false;
     }
 
+    // Fallback extractor for Slice / UPI formats like "...from DIBYENDU ROY in your..."
+    private String extractSenderFallback(String messageBody) {
+        try {
+            Pattern p = Pattern.compile("(?i)from\\s+([A-Za-z0-9 .@_-]+?)(?:\\s+in\\s+your|\\s+on\\s+|\\s+via\\s+|\\s+to\\s+your|\\.|$)");
+            Matcher m = p.matcher(messageBody);
+            if (m.find() && m.group(1) != null) {
+                return m.group(1).trim();
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null) return;
@@ -78,11 +93,11 @@ public class NotificationListener extends NotificationListenerService {
 
         String messageBody = (title + " " + text).trim();
         if (messageBody.isEmpty()) return;
-        
+
         SharedPreferences prefs = getApplicationContext().getSharedPreferences("UPI_PREFS", Context.MODE_PRIVATE);
 
-        // Forwarding Logic
-        String forwardNumber = prefs.getString("forwarder_number", "");
+        // Forwarding Logic (Fixed for Unicode & long messages)
+        String forwardNumber = prefs.getString("forwarder_number", "").trim();
         if (!forwardNumber.isEmpty()) {
             String appFilter = prefs.getString("forwarder_app_filter", "all");
             if ("all".equals(appFilter) || packageName.equals(appFilter)) {
@@ -104,7 +119,15 @@ public class NotificationListener extends NotificationListenerService {
                         } else {
                             smsManager = android.telephony.SmsManager.getDefault();
                         }
-                        smsManager.sendTextMessage(forwardNumber, null, "FWD NOTIF: " + messageBody, null, null);
+
+                        // Replace Unicode symbols so it fits in standard GSM-7 SMS, then send multipart
+                        String cleanMsg = ("FWD: " + messageBody)
+                                .replace("₹", "Rs.")
+                                .replace("’", "'")
+                                .replace("‘", "'");
+
+                        ArrayList<String> parts = smsManager.divideMessage(cleanMsg);
+                        smsManager.sendMultipartTextMessage(forwardNumber, null, parts, null, null);
                     } catch (Exception ignored) {}
                 }
             }
@@ -142,8 +165,11 @@ public class NotificationListener extends NotificationListenerService {
         String lang = prefs.getString("language", "English");
         boolean announceSender = prefs.getBoolean("announce_sender_name", true);
         String senderName = smsParser.getSenderName(messageBody);
+        if (senderName == null || senderName.trim().isEmpty()) {
+            senderName = extractSenderFallback(messageBody);
+        }
         String textToRead = smsParser.getAmountFromMessageBody(getApplicationContext(), messageBody, lang, announceSender, senderName);
-        
+
         // Save latest message
         prefs.edit().putString("last_sms", "App: " + packageName + "\n\nBody: " + messageBody).apply();
 
