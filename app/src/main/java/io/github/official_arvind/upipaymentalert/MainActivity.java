@@ -31,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             loadTab(new HomeFragment(), txtHome);
+            AppUpdater.checkForUpdate(this);
         }
     }
 
