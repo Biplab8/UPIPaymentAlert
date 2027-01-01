@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_app_gradient"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Back Button -->
+        <TextView
+            android:id="@+id/btn_back"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="‹"
+            android:textColor="@color/text_primary"
+            android:textSize="28sp" />
+
+        <!-- App Icon + Sender + Big Amount -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_detail_icon"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_glass_card"
+                android:padding="12dp"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:id="@+id/tv_detail_sender"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Sender Name"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_detail_direction"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Money in"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_detail_amount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="+₹2,457.00"
+                android:textColor="@color/credit_green"
+                android:textSize="38sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_detail_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="●  Confirmed · Payment app"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="24dp"
+            android:background="@color/glass_stroke" />
+
+        <!-- Metadata Rows -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="12dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Type" android:textColor="@color/text_primary" android:textStyle="bold" />
+            <TextView android:id="@+id/tv_meta_type" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="● Received (credit)" android:textColor="@color/credit_green" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_stroke" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="14dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="When" android:textColor="@color/text_secondary" />
+            <TextView android:id="@+id/tv_meta_when" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sat, 28 Nov 2026 · 12:45 pm" android:textColor="@color/text_primary" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_stroke" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="14dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="UPI Apps" android:textColor="@color/text_secondary" />
+            <TextView android:id="@+id/tv_meta_app" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FamPay" android:textColor="@color/text_primary" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_stroke" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="14dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Account" android:textColor="@color/text_secondary" />
+            <TextView android:id="@+id/tv_meta_account" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="com.fampay.in" android:textColor="@color/text_primary" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_stroke" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="14dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Reference / UTR ID" android:textColor="@color/text_secondary" />
+            <TextView android:id="@+id/tv_meta_utr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="@color/text_primary" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/glass_stroke" />
+
+        <!-- Expandable Original Message -->
+        <LinearLayout
+            android:id="@+id/row_original_msg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingVertical="14dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Original message" android:textColor="@color/text_secondary" />
+            <TextView android:id="@+id/tv_view_alert" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="View alert  ⌄" android:textColor="@color/accent_purple" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_raw_alert_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:padding="14dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Remove Payment -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Looks wrong? "
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/btn_remove_payment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Remove this payment"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
