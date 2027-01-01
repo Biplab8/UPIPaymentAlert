@@ -5,18 +5,28 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.widget.ProgressBar;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class AppUpdater {
 
-    // Change these two to your GitHub username and repository name
     private static final String GITHUB_USER = "Biplab8";
     private static final String GITHUB_REPO = "UPIPaymentAlert";
 
@@ -42,16 +52,14 @@ public class AppUpdater {
                 JSONObject json = new JSONObject(sb.toString());
                 String latestTag = json.optString("tag_name", "").replaceFirst("^v", "");
                 String releaseNotes = json.optString("body", "A new version is available.");
-                String downloadUrl = json.optString("html_url", "");
+                String apkUrl = "";
 
-                // Prefer direct .apk asset link if attached to the release
                 JSONArray assets = json.optJSONArray("assets");
                 if (assets != null) {
                     for (int i = 0; i < assets.length(); i++) {
                         JSONObject asset = assets.getJSONObject(i);
-                        String name = asset.optString("name", "");
-                        if (name.endsWith(".apk")) {
-                            downloadUrl = asset.optString("browser_download_url", downloadUrl);
+                        if (asset.optString("name", "").endsWith(".apk")) {
+                            apkUrl = asset.optString("browser_download_url", "");
                             break;
                         }
                     }
@@ -60,22 +68,105 @@ public class AppUpdater {
                 PackageInfo pInfo = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
                 String currentVersion = pInfo.versionName != null ? pInfo.versionName.replaceFirst("^v", "") : "0";
 
-                if (!latestTag.isEmpty() && !latestTag.equals(currentVersion) && !downloadUrl.isEmpty()) {
-                    String finalUrl = downloadUrl;
+                if (!latestTag.isEmpty() && !latestTag.equals(currentVersion) && !apkUrl.isEmpty()) {
+                    String finalApkUrl = apkUrl;
                     activity.runOnUiThread(() -> {
                         if (activity.isFinishing()) return;
                         new AlertDialog.Builder(activity)
                                 .setTitle("Update Available (v" + latestTag + ")")
                                 .setMessage(releaseNotes)
-                                .setPositiveButton("Download", (d, w) -> {
-                                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(finalUrl));
-                                    activity.startActivity(intent);
-                                })
+                                .setPositiveButton("Update Now", (d, w) -> downloadAndInstall(activity, finalApkUrl))
                                 .setNegativeButton("Later", null)
                                 .show();
                     });
                 }
             } catch (Exception ignored) {}
         }).start();
+    }
+
+    private static void downloadAndInstall(Activity activity, String apkUrl) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(activity, "Allow 'Install unknown apps' for UPI Payment Alert, then tap Update again", Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + activity.getPackageName()));
+            activity.startActivity(intent);
+            return;
+        }
+
+        // Build simple progress dialog
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(60, 40, 60, 40);
+
+        ProgressBar progressBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        TextView tvPercent = new TextView(activity);
+        tvPercent.setText("Downloading... 0%");
+        tvPercent.setPadding(0, 16, 0, 0);
+
+        layout.addView(progressBar);
+        layout.addView(tvPercent);
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("Downloading Update")
+                .setView(layout)
+                .setCancelable(false)
+                .create();
+        dialog.show();
+
+        new Thread(() -> {
+            try {
+                URL url = new URL(apkUrl);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", "UPIPaymentAlert");
+                conn.connect();
+
+                int totalLength = conn.getContentLength();
+                File apkFile = new File(activity.getCacheDir(), "update.apk");
+
+                try (InputStream in = conn.getInputStream();
+                     FileOutputStream out = new FileOutputStream(apkFile)) {
+                    byte[] buffer = new byte[8192];
+                    int bytesRead;
+                    long totalRead = 0;
+
+                    while ((bytesRead = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, bytesRead);
+                        totalRead += bytesRead;
+                        if (totalLength > 0) {
+                            int percent = (int) ((totalRead * 100) / totalLength);
+                            activity.runOnUiThread(() -> {
+                                progressBar.setProgress(percent);
+                                tvPercent.setText("Downloading... " + percent + "%");
+                            });
+                        }
+                    }
+                }
+
+                activity.runOnUiThread(() -> {
+                    dialog.dismiss();
+                    installApk(activity, apkFile);
+                });
+            } catch (Exception e) {
+                activity.runOnUiThread(() -> {
+                    dialog.dismiss();
+                    Toast.makeText(activity, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private static void installApk(Activity activity, File apkFile) {
+        Uri apkUri = FileProvider.getUriForFile(
+                activity,
+                activity.getPackageName() + ".fileprovider",
+                apkFile
+        );
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity.startActivity(intent);
     }
 }
