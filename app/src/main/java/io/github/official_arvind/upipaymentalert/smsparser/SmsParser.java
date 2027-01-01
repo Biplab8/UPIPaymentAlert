@@ -2,7 +2,6 @@ package io.github.official_arvind.upipaymentalert.smsparser;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import io.github.official_arvind.upipaymentalert;
 
 import java.util.Locale;
 import java.util.regex.Matcher;
