@@ -84,7 +84,7 @@ public class SmsParser {
 
     private String cleanName(String name) {
         if (name == null) return "";
-        return name.trim().replaceAll("\\s+", " ");
+        return name.replaceAll("(?i)^.*?received\\s+", "").trim().replaceAll("\\s+", " ");
     }
 
     private boolean isValidName(String name) {
@@ -202,7 +202,10 @@ public class SmsParser {
         return lb.contains("due") || lb.contains("recharge") || lb.contains("expiring") ||
                lb.contains("plan") || lb.contains("loan") || lb.contains("otp") ||
                lb.contains("code") || lb.contains("validity") || lb.contains("data") ||
-               lb.contains("pack");
+               lb.contains("pack") || lb.contains("discount") || lb.contains("offer") ||
+               lb.contains("t&c") || lb.contains("minimum order") || lb.contains("shop on") ||
+               lb.contains("cashback") || lb.contains("coupon") || lb.contains("promo") ||
+               lb.contains("% off") || lb.contains("enjoy an instant");
     }
 
     public boolean isCreditTransaction(String body) {
@@ -214,7 +217,7 @@ public class SmsParser {
         if (lb.contains("failed") || lb.contains("declined")) return false;
 
         int creditIdx = indexOfAny(lb, "credited", "cr.", "cr ", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
-        int debitIdx = indexOfAny(lb, "debited", "debit", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
+        int debitIdx = indexOfAny(lb, "debited", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
 
         if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("paid you") && !lb.contains("has paid") && !lb.contains("paid by")) {
             int idx = lb.indexOf("paid");
@@ -238,7 +241,7 @@ public class SmsParser {
         if (lb.contains("failed") || lb.contains("declined")) return false;
 
         int creditIdx = indexOfAny(lb, "credited", "cr.", "cr ", "received", "deposited", "deposit", "added", "paid to you", "paid you", "has paid", "sent to you", "sent you", "has sent", "transfer from", "transferred from", "money received", "payment received", "\u092a\u094d\u0930\u093e\u092a\u094d\u0924", "\u091c\u092e\u093e", "\u092e\u093f\u0932\u0947");
-        int debitIdx = indexOfAny(lb, "debited", "debit", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
+        int debitIdx = indexOfAny(lb, "debited", "dr.", "dr ", "withdrawn", "withdrawal", "spent", "deducted", "charges", "transfer to", "transferred to");
 
         if (lb.contains("paid") && !lb.contains("paid to you") && !lb.contains("paid you") && !lb.contains("has paid") && !lb.contains("paid by")) {
             int idx = lb.indexOf("paid");
