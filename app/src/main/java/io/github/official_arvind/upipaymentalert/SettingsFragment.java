@@ -38,6 +38,7 @@ public class SettingsFragment extends Fragment {
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private SharedPreferences prefs;
+    private boolean isPermissionWizardActive = false;
 
     private TextView tvMerchantName, tvPermStatus, tvPreSoundVal, tvLanguageVal,
             tvVolumeVal, tvSpeedVal, tvMuteSub, tvForwardCount, tvForwardActive, tvForwardTypeVal;
@@ -269,6 +270,18 @@ v.findViewById(R.id.row_volume).setOnClickListener(view -> {
     public void onResume() {
         super.onResume();
         updatePermissionUI();
+        if (isPermissionWizardActive) {
+            showNextPermissionStep();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        updatePermissionUI();
+        if (isPermissionWizardActive) {
+            showNextPermissionStep();
+        }
     }
 
     private void loadSavedUI(SwitchCompat switchMute, SwitchCompat switchSender) {
@@ -325,40 +338,104 @@ private void updatePermissionUI() {
 }
 
 private void showPermissionsDialog() {
-    String[] items = {
-            (hasNotificationAccess() ? "✓ " : "✗ ") + "Notification Access (Read UPI alerts)",
-            (hasPostNotifications() ? "✓ " : "✗ ") + "Post Notifications (Keep service alive)",
-            (hasSmsPermission() ? "✓ " : "✗ ") + "SMS Access (Read & forward bank SMS)",
-            (hasBatteryExemption() ? "✓ " : "✗ ") + "Ignore Battery Optimization (Background)",
-            "⚙ Background Autostart (Mi / HyperOS)"
-    };
+        isPermissionWizardActive = true;
+        showNextPermissionStep();
+    }
 
-    new AlertDialog.Builder(requireContext())
-            .setTitle("Permissions (Tap any to grant)")
-            .setItems(items, (d, which) -> {
-                if (which == 0) {
-                    startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-                } else if (which == 1) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
-                    }
-                } else if (which == 2) {
-                    requestPermissions(new String[]{
-                            Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.READ_SMS,
-                            Manifest.permission.SEND_SMS
-                    }, 102);
-                } else if (which == 3) {
-                    Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                    intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
-                    startActivity(intent);
-                } else if (which == 4) {
-                    openMiAutostart();
-                }
-            })
-            .setPositiveButton("Close", null)
-            .show();
-}
+    private void showNextPermissionStep() {
+        // Step 1: Allow Restricted Settings (only shown once if Notification & SMS aren't granted yet)
+        if (!hasNotificationAccess() && !hasSmsPermission()
+                && !prefs.getBoolean("restricted_done", false)) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Step 1 of 5: Allow Restricted Settings")
+                    .setMessage("On Android 13+, sideloaded apps need this first:\n1. Tap ⋮ (top-right) or scroll to the bottom in App Info.\n2. Tap 'Allow restricted settings'.\n3. Press Back to continue.")
+                    .setPositiveButton("Open App Info", (d, w) -> {
+                        prefs.edit().putBoolean("restricted_done", true).apply();
+                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+                        startActivity(intent);
+                    })
+                    .setNeutralButton("Already Done", (d, w) -> {
+                        prefs.edit().putBoolean("restricted_done", true).apply();
+                        showNextPermissionStep();
+                    })
+                    .setNegativeButton("Cancel", (d, w) -> isPermissionWizardActive = false)
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+
+        // Step 2: Notification Access
+        if (!hasNotificationAccess()) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Step 2 of 5: Notification Access")
+                    .setMessage("Allow Notification Access so the app can read UPI payment alerts.")
+                    .setPositiveButton("Allow", (d, w) ->
+                            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                    .setNegativeButton("Cancel", (d, w) -> isPermissionWizardActive = false)
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+
+        // Step 3: Post Notifications (Android 13+)
+        if (!hasPostNotifications()) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Step 3 of 5: Post Notifications")
+                    .setMessage("Allow notifications to keep the payment alert service running in the background.")
+                    .setPositiveButton("Allow", (d, w) -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                        }
+                    })
+                    .setNegativeButton("Cancel", (d, w) -> isPermissionWizardActive = false)
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+
+        // Step 4: SMS Access
+        if (!hasSmsPermission()) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Step 4 of 5: SMS Access")
+                    .setMessage("Allow SMS access to read bank payment SMS and forward alerts.")
+                    .setPositiveButton("Allow", (d, w) ->
+                            requestPermissions(new String[]{
+                                    Manifest.permission.RECEIVE_SMS,
+                                    Manifest.permission.READ_SMS,
+                                    Manifest.permission.SEND_SMS
+                            }, 102))
+                    .setNegativeButton("Cancel", (d, w) -> isPermissionWizardActive = false)
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+
+        // Step 5: Battery Optimization
+        if (!hasBatteryExemption()) {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Step 5 of 5: Ignore Battery Optimization")
+                    .setMessage("Prevent the system from killing the voice alert service in the background.")
+                    .setPositiveButton("Allow", (d, w) -> {
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                        intent.setData(Uri.parse("package:" + requireContext().getPackageName()));
+                        startActivity(intent);
+                    })
+                    .setNegativeButton("Cancel", (d, w) -> isPermissionWizardActive = false)
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
+
+        // All 4 core permissions granted!
+        isPermissionWizardActive = false;
+        new AlertDialog.Builder(requireContext())
+                .setTitle("All Permissions Granted ✓")
+                .setMessage("Everything is ready! On Mi/HyperOS phones, you can also enable Background Autostart for best reliability.")
+                .setPositiveButton("Done", null)
+                .setNeutralButton("Open Autostart", (d, w) -> openMiAutostart())
+                .show();
+    }
 
 private void openMiAutostart() {
     try {
@@ -374,12 +451,6 @@ private void openMiAutostart() {
         fallback.setData(Uri.parse("package:" + requireContext().getPackageName()));
         startActivity(fallback);
     }
-}
-
-@Override
-public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-    updatePermissionUI();
 }
 
     private void updateForwarderUI() {
