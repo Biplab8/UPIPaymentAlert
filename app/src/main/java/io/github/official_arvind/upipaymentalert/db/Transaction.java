@@ -1,4 +1,4 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.db;
 
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;

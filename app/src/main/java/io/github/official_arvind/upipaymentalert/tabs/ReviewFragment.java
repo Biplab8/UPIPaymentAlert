@@ -1,4 +1,5 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.tabs;
+import io.github.official_arvind.upipaymentalert.R;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;

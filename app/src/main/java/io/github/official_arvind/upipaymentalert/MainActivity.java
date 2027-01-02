@@ -1,4 +1,10 @@
 package io.github.official_arvind.upipaymentalert;
+import io.github.official_arvind.upipaymentalert.activities.AddTransactionActivity;
+import io.github.official_arvind.upipaymentalert.tabs.HomeFragment;
+import io.github.official_arvind.upipaymentalert.tabs.InsightsFragment;
+import io.github.official_arvind.upipaymentalert.tabs.ReviewFragment;
+import io.github.official_arvind.upipaymentalert.tabs.SettingsFragment;
+import io.github.official_arvind.upipaymentalert.utils.AppUpdater;
 
 import android.content.Intent;
 import android.os.Bundle;

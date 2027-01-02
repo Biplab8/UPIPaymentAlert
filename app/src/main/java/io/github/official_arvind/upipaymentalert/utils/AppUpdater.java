@@ -1,4 +1,5 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.utils;
+import io.github.official_arvind.upipaymentalert.R;
 
 import android.app.Activity;
 import android.app.AlertDialog;

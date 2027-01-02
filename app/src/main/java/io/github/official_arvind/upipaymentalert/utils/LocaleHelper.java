@@ -1,4 +1,4 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.utils;
 
 import android.app.Activity;
 import android.content.Context;

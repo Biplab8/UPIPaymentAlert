@@ -1,4 +1,8 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.tabs;
+import io.github.official_arvind.upipaymentalert.R;
+import io.github.official_arvind.upipaymentalert.db.AppDatabase;
+import io.github.official_arvind.upipaymentalert.db.Transaction;
+import io.github.official_arvind.upipaymentalert.db.TransactionDao;
 
 import android.content.Context;
 import android.graphics.Color;

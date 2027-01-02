@@ -1,4 +1,6 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.service;
+import io.github.official_arvind.upipaymentalert.db.AppDatabase;
+import io.github.official_arvind.upipaymentalert.db.Transaction;
 
 import android.app.Notification;
 import android.content.Context;

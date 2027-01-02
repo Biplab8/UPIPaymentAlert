@@ -1,4 +1,7 @@
-package io.github.official_arvind.upipaymentalert;
+package io.github.official_arvind.upipaymentalert.adapter;
+import io.github.official_arvind.upipaymentalert.R;
+import io.github.official_arvind.upipaymentalert.activities.TransactionDetailActivity;
+import io.github.official_arvind.upipaymentalert.db.Transaction;
 
 import android.content.Context;
 import android.content.Intent;
