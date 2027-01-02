@@ -286,7 +286,7 @@ v.findViewById(R.id.row_volume).setOnClickListener(view -> {
     }
 
     private void loadSavedUI(SwitchCompat switchMute, SwitchCompat switchSender) {
-        tvMerchantName.setText(prefs.getString("merchant_name", "Bikram"));
+        tvMerchantName.setText(prefs.getString("merchant_name", "User"));
         tvPreSoundVal.setText(prefs.getString("pre_sound", "Off") + "  ›");
         tvLanguageVal.setText(prefs.getString("language", "English") + "  ›");
         tvVolumeVal.setText(prefs.getInt("volume", 100) + "%  ›");

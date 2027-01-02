@@ -91,7 +91,7 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         String savedName = requireContext().getSharedPreferences("upi_prefs", Context.MODE_PRIVATE)
-                .getString("merchant_name", "Bikram");
+                .getString("merchant_name", "User");
         tvUserName.setText(savedName);
 
         AppDatabase.dbExecutor.execute(() -> {
