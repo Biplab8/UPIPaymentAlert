@@ -72,12 +72,38 @@ public class AppUpdater {
                     String finalApkUrl = apkUrl;
                     activity.runOnUiThread(() -> {
                         if (activity.isFinishing()) return;
-                        new AlertDialog.Builder(activity)
+
+                        boolean canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                                || activity.getPackageManager().canRequestPackageInstalls();
+
+                        String msg = canInstall
+                                ? releaseNotes
+                                : "Step 1: Allow 'Install unknown apps' first, then press Back and tap Update Now.\n\n" + releaseNotes;
+
+                        AlertDialog updateDialog = new AlertDialog.Builder(activity)
                                 .setTitle("Update Available (v" + latestTag + ")")
-                                .setMessage(releaseNotes)
-                                .setPositiveButton("Update Now", (d, w) -> downloadAndInstall(activity, finalApkUrl))
+                                .setMessage(msg)
+                                .setPositiveButton(canInstall ? "Update Now" : "Allow Install First", null)
                                 .setNegativeButton("Later", null)
-                                .show();
+                                .create();
+
+                        updateDialog.setOnShowListener(d -> {
+                            updateDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                        && !activity.getPackageManager().canRequestPackageInstalls()) {
+                                    Toast.makeText(activity, "Turn ON 'Allow from this source', then press Back", Toast.LENGTH_LONG).show();
+                                    Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:" + activity.getPackageName()));
+                                    activity.startActivity(intent);
+                                    updateDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("Update Now");
+                                } else {
+                                    updateDialog.dismiss();
+                                    downloadAndInstall(activity, finalApkUrl);
+                                }
+                            });
+                        });
+
+                        updateDialog.show();
                     });
                 }
             } catch (Exception ignored) {}
